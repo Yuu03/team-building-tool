@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>マリオカート大会 自動チーム分けシステム</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #FFE066, #FF6B6B, #4ECDC4, #45B7D1);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            border-radius: 15px;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.4);
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .input-group:hover {
+            transform: translateY(-5px);
+        }
+
+        .input-group h3 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            text-align: center;
+        }
+
+        .input-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input, select, button {
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        input, select {
+            background: rgba(255,255,255,0.9);
+            color: #333;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 15px rgba(255,255,255,0.5);
+            transform: scale(1.02);
+        }
+
+        .add-btn {
+            background: linear-gradient(45deg, #FF6B6B, #FF8E88);
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .add-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255,107,107,0.4);
+        }
+
+        .participant-list {
+            max-height: 300px;
+            overflow-y: auto;
+            color: black;
+            background: rgba(255,255,255,0.7);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .participant-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: rgba(255,255,255,0.8);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .participant-item:hover {
+            background: rgba(255,255,255,1);
+            transform: scale(1.02);
+        }
+
+        .remove-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .remove-btn:hover {
+            background: #ff3742;
+        }
+
+        .control-buttons {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .main-btn {
+            background: linear-gradient(45deg, #4ECDC4, #44A08D);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 0 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        .main-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 20px rgba(78, 205, 196, 0.4);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .group-section {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .group-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #333;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+        }
+
+        .team {
+            background: rgba(255,255,255,0.8);
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 5px solid #FF6B6B;
+            transition: all 0.3s ease;
+        }
+
+        .team:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .team-header {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .team-members {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+
+        .member {
+            padding: 5px 10px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .grade-1 { border-left-color: #FF6B6B; }
+        .grade-2 { border-left-color: #4ECDC4; }
+        .grade-3 { border-left-color: #45B7D1; }
+        .grade-4 { border-left-color: #FFA07A; }
+        .grade-5 { border-left-color: #98D8C8; }
+        .grade-6 { border-left-color: #F7DC6F; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🏆 マリオカート大会 🏆</h1>
+        <h2>自動チーム分けシステム</h2>
+    </div>
+
+    <div class="input-section">
+        <div class="input-group">
+            <h3>👤 参加者登録</h3>
+            <div class="input-form">
+                <input type="text" id="nameInput" placeholder="名前を入力" style="flex: 1;">
+                <select id="gradeSelect">
+                    <option value="1">1年生</option>
+                    <option value="2">2年生</option>
+                    <option value="3">3年生</option>
+                    <option value="4">4年生</option>
+                    <option value="5">5年生</option>
+                    <option value="6">6年生</option>
+                </select>
+                <button class="add-btn" onclick="addParticipant()">追加</button>
+            </div>
+            <div class="participant-list" id="participantList"></div>
+        </div>
+
+        <div class="input-group">
+            <h3>📊 参加状況</h3>
+            <div class="stats" id="stats"></div>
+        </div>
+
+        <div class="input-group">
+            <h3>⚙️ 設定</h3>
+            <div style="margin-bottom: 10px;">
+                <label style="display: block; margin-bottom: 5px;">1チームの人数:</label>
+                <input type="number" id="teamSize" value="4" min="2" max="8" style="width: 100%;">
+            </div>
+            <div style="margin-bottom: 10px;">
+                <label style="display: block; margin-bottom: 5px;">バランス調整:</label>
+                <select id="balanceMode" style="width: 100%;">
+                    <option value="grade">学年バランス優先</option>
+                    <option value="simple">シンプル分割</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="control-buttons">
+        <button class="main-btn" onclick="divideTeams()">🎯 チーム分け実行</button>
+        <button class="main-btn" onclick="clearAll()">🗑️ リセット</button>
+    </div>
+
+    <div id="results"></div>
+</div>
+
+<script>
+    let participants = [];
+
+    function addParticipant() {
+        const nameInput = document.getElementById('nameInput');
+        const gradeSelect = document.getElementById('gradeSelect');
+
+        const name = nameInput.value.trim();
+        const grade = parseInt(gradeSelect.value);
+
+        if (name === '') {
+            alert('名前を入力してください');
+            return;
+        }
+
+        if (participants.length >= 160) {
+            alert('参加者は最大160人までです');
+            return;
+        }
+
+        participants.push({ name, grade });
+        nameInput.value = '';
+
+        updateParticipantList();
+        updateStats();
+    }
+
+    function removeParticipant(index) {
+        participants.splice(index, 1);
+        updateParticipantList();
+        updateStats();
+    }
+
+    function updateParticipantList() {
+        const list = document.getElementById('participantList');
+        list.innerHTML = participants.map((p, index) => `
+                <div class="participant-item">
+                    <span>${p.name} (${p.grade}年生)</span>
+                    <button class="remove-btn" onclick="removeParticipant(${index})">削除</button>
+                </div>
+            `).join('');
+    }
+
+    function updateStats() {
+        const gradeStats = {};
+        for (let i = 1; i <= 6; i++) {
+            gradeStats[i] = participants.filter(p => p.grade === i).length;
+        }
+
+        const lowerGrades = gradeStats[1] + gradeStats[2] + gradeStats[3];
+        const upperGrades = gradeStats[4] + gradeStats[5] + gradeStats[6];
+
+        const statsHtml = `
+                <div class="stat-item">
+                    <div class="stat-number">${participants.length}</div>
+                    <div>総参加者数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">${lowerGrades}</div>
+                    <div>下級生 (1-3年)</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">${upperGrades}</div>
+                    <div>上級生 (4-6年)</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">${Math.ceil(participants.length / parseInt(document.getElementById('teamSize').value))}</div>
+                    <div>予想チーム数</div>
+                </div>
+            `;
+
+        document.getElementById('stats').innerHTML = statsHtml;
+    }
+
+    function divideTeams() {
+        if (participants.length === 0) {
+            alert('参加者を登録してください');
+            return;
+        }
+
+        const teamSize = parseInt(document.getElementById('teamSize').value);
+        const balanceMode = document.getElementById('balanceMode').value;
+
+        let teams = [];
+
+        if (balanceMode === 'grade') {
+            teams = divideByGradeBalance(teamSize);
+        } else {
+            teams = divideSimple(teamSize);
+        }
+
+        displayResults(teams);
+    }
+
+    function divideByGradeBalance(teamSize) {
+        const lowerGrades = participants.filter(p => p.grade <= 3);
+        const upperGrades = participants.filter(p => p.grade >= 4);
+
+        const lowerCount = lowerGrades.length;
+        const upperCount = upperGrades.length;
+        const diff = Math.abs(lowerCount - upperCount);
+
+        // 差が20%以内の場合は学年別グループ分け
+        if (diff <= participants.length * 0.2) {
+            const lowerTeams = createBalancedTeams(lowerGrades, teamSize, '下級生グループ');
+            const upperTeams = createBalancedTeams(upperGrades, teamSize, '上級生グループ');
+            return { lowerTeams, upperTeams, type: 'grade' };
+        } else {
+            // 差が大きい場合はシンプル分割
+            const shuffled = [...participants].sort(() => Math.random() - 0.5);
+            const groupA = createBalancedTeams(shuffled.slice(0, Math.ceil(shuffled.length / 2)), teamSize, 'Aグループ');
+            const groupB = createBalancedTeams(shuffled.slice(Math.ceil(shuffled.length / 2)), teamSize, 'Bグループ');
+            return { lowerTeams: groupA, upperTeams: groupB, type: 'simple' };
+        }
+    }
+
+    function divideSimple(teamSize) {
+        const shuffled = [...participants].sort(() => Math.random() - 0.5);
+        const groupA = createBalancedTeams(shuffled.slice(0, Math.ceil(shuffled.length / 2)), teamSize, 'Aグループ');
+        const groupB = createBalancedTeams(shuffled.slice(Math.ceil(shuffled.length / 2)), teamSize, 'Bグループ');
+        return { lowerTeams: groupA, upperTeams: groupB, type: 'simple' };
+    }
+
+    function createBalancedTeams(players, teamSize, groupName) {
+        if (players.length === 0) return [];
+
+        // 学年でソート（バランス調整のため）
+        players.sort((a, b) => a.grade - b.grade);
+
+        const numTeams = Math.ceil(players.length / teamSize);
+        const teams = Array(numTeams).fill().map(() => []);
+
+        // 学年バランスを考慮して配置
+        players.forEach((player, index) => {
+            const teamIndex = index % numTeams;
+            teams[teamIndex].push(player);
+        });
+
+        return teams.map((team, index) => ({
+            name: `${groupName} チーム${index + 1}`,
+            members: team,
+            gradeBalance: getGradeBalance(team)
+        }));
+    }
+
+    function getGradeBalance(team) {
+        const gradeCount = {};
+        for (let i = 1; i <= 6; i++) {
+            gradeCount[i] = team.filter(p => p.grade === i).length;
+        }
+        return gradeCount;
+    }
+
+    function displayResults(teams) {
+        const resultsDiv = document.getElementById('results');
+
+        let html = '<div class="results">';
+
+        if (teams.lowerTeams && teams.lowerTeams.length > 0) {
+            html += `<div class="group-section">
+                    <h2 class="group-title">${teams.type === 'grade' ? '🌟 下級生グループ (1-3年)' : '🔵 Aグループ'}</h2>`;
+
+            teams.lowerTeams.forEach(team => {
+                html += `<div class="team">
+                        <div class="team-header">${team.name} (${team.members.length}人)</div>
+                        <div class="team-members">`;
+
+                team.members.forEach(member => {
+                    html += `<div class="member grade-${member.grade}">${member.name} (${member.grade}年)</div>`;
+                });
+
+                html += '</div></div>';
+            });
+
+            html += '</div>';
+        }
+
+        if (teams.upperTeams && teams.upperTeams.length > 0) {
+            html += `<div class="group-section">
+                    <h2 class="group-title">${teams.type === 'grade' ? '⭐ 上級生グループ (4-6年)' : '🔴 Bグループ'}</h2>`;
+
+            teams.upperTeams.forEach(team => {
+                html += `<div class="team">
+                        <div class="team-header">${team.name} (${team.members.length}人)</div>
+                        <div class="team-members">`;
+
+                team.members.forEach(member => {
+                    html += `<div class="member grade-${member.grade}">${member.name} (${member.grade}年)</div>`;
+                });
+
+                html += '</div></div>';
+            });
+
+            html += '</div>';
+        }
+
+        html += '</div>';
+        resultsDiv.innerHTML = html;
+    }
+
+    function clearAll() {
+        if (confirm('全てのデータをリセットしますか？')) {
+            participants = [];
+            updateParticipantList();
+            updateStats();
+            document.getElementById('results').innerHTML = '';
+        }
+    }
+
+    // エンターキーで追加
+    document.getElementById('nameInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            addParticipant();
+        }
+    });
+
+    // 初期状態の更新
+    updateStats();
+</script>
+</body>
+</html>
